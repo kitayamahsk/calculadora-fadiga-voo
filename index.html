@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#10243a">
+<title>Calculadora de Jornada e Fadiga de Voo</title>
+<style>
+:root{--navy:#10243a;--blue:#1d4e78;--bg:#f3f6fa;--green:#137547;--orange:#9a5b08;--red:#a12b2b;--line:#dce4ed}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,Helvetica,sans-serif;color:#172536}
+header{background:var(--navy);color:white;padding:25px 18px;text-align:center}
+header h1{font-size:clamp(21px,4vw,30px);margin:0 0 7px}header p{margin:0;color:#d6e3ef;font-size:13px;letter-spacing:.5px}
+main{max-width:760px;margin:24px auto;padding:0 14px 35px}
+.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px;box-shadow:0 3px 12px #10243a0a}
+h2{font-size:18px;margin:0 0 16px;color:var(--navy)}
+label{display:block;font-weight:700;font-size:14px;margin:0 0 8px}
+input[type=time],select{width:100%;padding:13px;border:1px solid #bdc9d6;border-radius:9px;font-size:18px;background:white;color:#172536}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choice{border:1px solid #bdc9d6;border-radius:10px;padding:13px;text-align:center;cursor:pointer;font-weight:700}
+.choice input{margin-right:7px;accent-color:var(--blue)}
+.check{display:flex;align-items:flex-start;gap:10px;margin-top:16px;font-weight:500;line-height:1.4}
+.check input{margin-top:3px;transform:scale(1.2);accent-color:var(--green)}
+button{border:0;border-radius:10px;background:var(--blue);color:white;padding:15px 20px;font-size:16px;font-weight:700;width:100%;cursor:pointer}
+button:hover{filter:brightness(1.08)}button.secondary{background:#e8eef4;color:var(--navy);margin-top:10px}
+.results{display:none}.result{border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+.result h3{margin:0 0 12px;color:var(--navy);font-size:17px}
+.big{font-size:clamp(28px,6vw,38px);font-weight:800;color:var(--green);margin:4px 0 12px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid #edf1f5;font-size:14px}
+.row span:first-child{color:#526477}.row strong{text-align:right}
+.tag{display:inline-block;font-size:11px;padding:5px 8px;border-radius:20px;background:#e8f4ed;color:var(--green);font-weight:700}
+.tag.warn{background:#fff2df;color:var(--orange)}
+.note{font-size:12px;color:#5c6d7e;line-height:1.5}
+.warning{background:#fff8e9;border:1px solid #f0d7a8;border-radius:10px;padding:12px;color:#65420d;font-size:13px;line-height:1.5;margin-top:14px}
+.error{display:none;color:var(--red);font-size:13px;margin-top:9px}
+footer{text-align:center;color:#718093;font-size:11px;padding:10px 20px 25px}
+@media(max-width:480px){.panel{padding:16px}.row{font-size:13px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Calculadora de Jornada e Fadiga</h1>
+  <p>AERONAVES DE ASAS ROTATIVAS</p>
+</header>
+<main>
+  <section class="panel">
+    <h2>Dados da missão</h2>
+    <label for="decolagem">Horário local de decolagem</label>
+    <input id="decolagem" type="time" value="08:00">
+    <div style="height:18px"></div>
+    <label>Tipo de tripulação</label>
+    <div class="choices">
+      <label class="choice"><input type="radio" name="tripulacao" value="simples" checked> Simples</label>
+      <label class="choice"><input type="radio" name="tripulacao" value="composta"> Composta</label>
+    </div>
+    <label class="check">
+      <input type="checkbox" id="autorizacao">
+      <span>Jornada máxima autorizada pelo Chefe da GC-2</span>
+    </label>
+    <p class="note">A jornada máxima é excepcional e somente será considerada quando esta autorização estiver assinalada.</p>
+    <button id="calcular">Calcular limites</button>
+    <div class="error" id="erro">Informe um horário de decolagem válido.</div>
+  </section>
+
+  <section class="panel results" id="resultados">
+    <h2>Resultado do cálculo</h2>
+    <div id="cards"></div>
+    <div class="warning" id="observacao"></div>
+    <button class="secondary" id="compartilhar">Compartilhar resultado</button>
+    <button class="secondary" onclick="window.print()">Imprimir resultado</button>
+  </section>
+
+  <section class="panel">
+    <h2>Parâmetros considerados</h2>
+    <div class="row"><span>Pré-voo</span><strong>1 hora</strong></div>
+    <div class="row"><span>Pós-voo</span><strong>1 hora</strong></div>
+    <div class="row"><span>Jornada contínua — simples</span><strong>12 horas</strong></div>
+    <div class="row"><span>Jornada máxima — simples</span><strong>13 horas</strong></div>
+    <div class="row"><span>Jornada contínua — composta</span><strong>13 horas</strong></div>
+    <div class="row"><span>Jornada máxima — composta</span><strong>14 horas</strong></div>
+    <div class="row"><span>Redução noturna — simples</span><strong>30 min por hora completa</strong></div>
+    <p class="note">A redução noturna considera horas completas dentro do intervalo de 22:00 a 06:00, incluindo pré-voo e pós-voo. A jornada é contada do início do pré-voo ao término do pós-voo.</p>
+  </section>
+</main>
+<footer>Ferramenta auxiliar de cálculo. A norma aplicável e as autorizações operacionais prevalecem.</footer>
+<script>
+const $ = id => document.getElementById(id);
+function formatar(minutos){
+  const dia=Math.floor(minutos/1440);
+  const m=((minutos%1440)+1440)%1440;
+  const h=String(Math.floor(m/60)).padStart(2,'0');
+  const min=String(m%60).padStart(2,'0');
+  return `${h}:${min}${dia ? ` (+${dia} dia${dia>1?'s':''})` : ''}`;
+}
+function horasNoturnas(inicio,fim){
+  let total=0;
+  for(let t=inicio;t<fim;t++){
+    const hora=((t%1440)+1440)%1440;
+    if(hora>=1320 || hora<360) total++;
+  }
+  return total;
+}
+function calcularLimite(decolagem, tipo, limiteBase){
+  const inicio=decolagem-60;
+  // Procura o último minuto de pouso cuja jornada (pré + voo + pós)
+  // não exceda o limite-base reduzido pelas horas noturnas completas.
+  let melhor=null, reducaoFinal=0, noturnoFinal=0;
+  for(let voo=0;voo<=limiteBase;voo++){
+    const fimJornada=decolagem+voo+60;
+    const noturno=horasNoturnas(inicio,fimJornada);
+    const reducao=tipo==='simples' ? Math.floor(noturno/60)*30 : 0;
+    const duracao=voo+120;
+    if(duracao<=limiteBase-reducao){
+      melhor=voo;reducaoFinal=reducao;noturnoFinal=noturno;
+    }
+  }
+  if(melhor===null) return null;
+  const fim=decolagem+melhor+60;
+  const duracao=melhor+120;
+  let repouso;
+  if(tipo==='composta' && limiteBase===780) repouso=780;
+  else if(limiteBase>720) repouso=780;
+  else repouso=540;
+  const proxima=fim+repouso;
+  return {pouso:decolagem+melhor,fim,duracao,reducao:reducaoFinal,noturno:noturnoFinal,repouso,proxima};
+}
+function card(titulo,r,excepcional){
+ return `<div class="result">
+  <h3>${titulo} ${excepcional?'<span class="tag warn">EXIGE AUTORIZAÇÃO GC-2</span>':'<span class="tag">LIMITE CONTÍNUO</span>'}</h3>
+  <div class="note">Último horário calculado para pouso</div>
+  <div class="big">${formatar(r.pouso)}</div>
+  <div class="row"><span>Início da jornada (pré-voo)</span><strong>${formatar(decolagemGlobal-60)}</strong></div>
+  <div class="row"><span>Término da jornada (pós-voo)</span><strong>${formatar(r.fim)}</strong></div>
+  <div class="row"><span>Duração total da jornada</span><strong>${Math.floor(r.duracao/60)}h${String(r.duracao%60).padStart(2,'0')}min</strong></div>
+  <div class="row"><span>Tempo no período noturno</span><strong>${Math.floor(r.noturno/60)}h${String(r.noturno%60).padStart(2,'0')}min</strong></div>
+  <div class="row"><span>Redução aplicada</span><strong>${Math.floor(r.reducao/60)}h${String(r.reducao%60).padStart(2,'0')}min</strong></div>
+  <div class="row"><span>Repouso mínimo considerado</span><strong>${r.repouso/60}h</strong></div>
+  <div class="row"><span>Próxima decolagem</span><strong>${formatar(r.proxima)}</strong></div>
+ </div>`;
+}
+let decolagemGlobal=0, resumo='';
+function executar(){
+ const valor=$('decolagem').value;
+ $('erro').style.display='none';
+ if(!valor){$('erro').style.display='block';return;}
+ const [h,m]=valor.split(':').map(Number);
+ decolagemGlobal=h*60+m;
+ const tipo=document.querySelector('input[name="tripulacao"]:checked').value;
+ const autorizada=$('autorizacao').checked;
+ const continuo=tipo==='simples'?720:780;
+ const maximo=tipo==='simples'?780:840;
+ const r1=calcularLimite(decolagemGlobal,tipo,continuo);
+ let html=card('Jornada contínua',r1,false);
+ if(autorizada){
+   const r2=calcularLimite(decolagemGlobal,tipo,maximo);
+   html+=card('Jornada máxima',r2,true);
+   resumo=`Calculadora de Fadiga — ${tipo}. Decolagem ${valor}. Jornada contínua: pouso até ${formatar(r1.pouso)}. Jornada máxima autorizada: pouso até ${formatar(r2.pouso)}. Próxima decolagem após jornada máxima: ${formatar(r2.proxima)}.`;
+ } else {
+   resumo=`Calculadora de Fadiga — ${tipo}. Decolagem ${valor}. Jornada contínua: pouso até ${formatar(r1.pouso)}. Término da jornada: ${formatar(r1.fim)}. Próxima decolagem: ${formatar(r1.proxima)}. Jornada máxima não considerada: sem autorização GC-2.`;
+ }
+ $('cards').innerHTML=html;
+ $('observacao').textContent=autorizada
+ ?'A jornada máxima foi incluída porque a opção de autorização da GC-2 foi marcada. Confirme a autorização efetiva antes de utilizá-la.'
+ :'A jornada máxima não foi incluída. Para considerá-la, é necessária autorização do Chefe da GC-2.';
+ $('resultados').style.display='block';
+ $('resultados').scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('calcular').addEventListener('click',executar);
+$('compartilhar').addEventListener('click',async()=>{
+ if(navigator.share){try{await navigator.share({title:'Calculadora de Fadiga de Voo',text:resumo});}catch(e){}}
+ else if(navigator.clipboard){await navigator.clipboard.writeText(resumo);$('compartilhar').textContent='Resultado copiado!';}
+ else {prompt('Copie o resultado:',resumo);}
+});
+</script>
+</body>
+</html>
