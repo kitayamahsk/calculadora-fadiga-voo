@@ -168,7 +168,7 @@ function calcularLimite(decolagem, tipo, limiteBase){
 }
 function card(titulo,r,excepcional,rotulo){
  return `<div class="result">
-  <h3>${titulo} ${excepcional?'<span class="tag warn">EXIGE AUTORIZAÇÃO GC-2</span>':'<span class="tag">LIMITE CONTÍNUO</span>'}</h3>
+  <h3>${titulo} ${rotulo?`<span class="tag">${rotulo}</span>`:excepcional?'<span class="tag warn">EXIGE AUTORIZAÇÃO GC-2</span>':'<span class="tag">LIMITE CONTÍNUO</span>'}</h3>
   <div class="note">Último horário calculado para pouso</div>
   <div class="big">${formatar(r.pouso)}</div>
   <div class="row"><span>Início da jornada (pré-voo)</span><strong>${formatar(decolagemGlobal-60)}</strong></div>
