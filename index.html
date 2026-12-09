@@ -166,7 +166,7 @@ function calcularLimite(decolagem, tipo, limiteBase){
   const proxima=fim+repouso;
   return {pouso:decolagem+melhor,fim,duracao,reducao:reducaoFinal,noturno:noturnoFinal,repouso,proxima};
 }
-function card(titulo,r,excepcional){
+function card(titulo,r,excepcional,rotulo){
  return `<div class="result">
   <h3>${titulo} ${excepcional?'<span class="tag warn">EXIGE AUTORIZAÇÃO GC-2</span>':'<span class="tag">LIMITE CONTÍNUO</span>'}</h3>
   <div class="note">Último horário calculado para pouso</div>
