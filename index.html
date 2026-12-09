@@ -201,7 +201,8 @@ function executar(){
  let html=card('Jornada contínua',r1,false);
  let rInterrupcao=null;
  if(interrupcao){
-   const limiteComInterrupcao=Math.min(maximo,continuo+interrupcao.acrescimo);
+   const limitePermitido=autorizada?maximo:continuo;
+   const limiteComInterrupcao=Math.min(limitePermitido,continuo+interrupcao.acrescimo);
    rInterrupcao=calcularLimite(decolagemGlobal,tipo,limiteComInterrupcao);
    html+=card('Jornada com interrupção',rInterrupcao,false);
    html+=`<div class="warning">Interrupção computável: ${Math.floor(interrupcao.duracao/60)}h${String(interrupcao.duracao%60).padStart(2,'0')}min. Acréscimo de 50%: ${Math.floor(interrupcao.acrescimo/60)}h${String(interrupcao.acrescimo%60).padStart(2,'0')}min. Limite aplicado: ${Math.floor(limiteComInterrupcao/60)}h${String(limiteComInterrupcao%60).padStart(2,'0')}min, respeitada a jornada máxima de ${maximo/60}h.</div>`;
