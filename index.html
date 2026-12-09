@@ -209,7 +209,9 @@ function executar(){
  }
  if(autorizada){
    const r2=calcularLimite(decolagemGlobal,tipo,maximo);
-   html+=card('Jornada máxima',r2,true);
+if(!interrupcao){
+  html+=card('Jornada máxima',r2,true);
+}
    resumo=`Calculadora de Fadiga — ${tipo}. Decolagem ${valor}. Jornada contínua: pouso até ${formatar(r1.pouso)}.${rInterrupcao?` Jornada com interrupção: pouso até ${formatar(rInterrupcao.pouso)}.`:''} Jornada máxima autorizada: pouso até ${formatar(r2.pouso)}.`;
  } else {
    const rFinal=rInterrupcao||r1;
