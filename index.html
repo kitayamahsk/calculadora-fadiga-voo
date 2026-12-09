@@ -57,8 +57,27 @@ footer{text-align:center;color:#718093;font-size:11px;padding:10px 20px 25px}
       <span>Jornada máxima autorizada pelo Chefe da GC-2</span>
     </label>
     <p class="note">A jornada máxima é excepcional e somente será considerada quando esta autorização estiver assinalada.</p>
+    <label class="check">
+      <input type="checkbox" id="interrupcaoAtiva">
+      <span>Missão com interrupção entre etapas (3 a 6 horas)</span>
+    </label>
+    <div id="camposInterrupcao" style="display:none;margin-top:14px;padding:14px;background:#f6f8fb;border-radius:10px">
+      <label for="pousoInterrupcao">Horário do pouso que inicia a interrupção</label>
+      <input id="pousoInterrupcao" type="time">
+      <div style="height:12px"></div>
+      <label for="proximaDecolagem">Horário previsto da próxima decolagem</label>
+      <input id="proximaDecolagem" type="time">
+      <div style="height:12px"></div>
+      <label for="preparacao">Horário de início da preparação da aeronave para a próxima etapa</label>
+      <input id="preparacao" type="time">
+      <label class="check">
+        <input type="checkbox" id="descansoProporcionado">
+        <span>Foi proporcionado descanso aos tripulantes durante a interrupção</span>
+      </label>
+      <p class="note">O período computável começa 30 minutos após o pouso e termina uma hora antes da próxima decolagem ou no início da preparação da aeronave, prevalecendo o que ocorrer primeiro.</p>
+    </div>
     <button id="calcular">Calcular limites</button>
-    <div class="error" id="erro">Informe um horário de decolagem válido.</div>
+    <div class="error" id="erro">Confira os horários informados e as condições da interrupção.</div>
   </section>
 
   <section class="panel results" id="resultados">
@@ -98,6 +117,30 @@ function horasNoturnas(inicio,fim){
     if(hora>=1320 || hora<360) total++;
   }
   return total;
+}
+function horarioEmLinha(valor, referencia){
+  const [h,m]=valor.split(':').map(Number);
+  let t=h*60+m;
+  while(t<referencia) t+=1440;
+  return t;
+}
+function dadosInterrupcao(decolagem){
+  const pousoValor=$('pousoInterrupcao').value;
+  const proximaValor=$('proximaDecolagem').value;
+  const preparacaoValor=$('preparacao').value;
+  if(!pousoValor || !proximaValor || !preparacaoValor || !$('descansoProporcionado').checked)
+    return {erro:'Informe os três horários e confirme que houve descanso aos tripulantes.'};
+  const pouso=horarioEmLinha(pousoValor,decolagem);
+  const inicio=pouso+30;
+  const proxima=horarioEmLinha(proximaValor,pouso+1);
+  const preparacao=horarioEmLinha(preparacaoValor,pouso+1);
+  const fim=Math.min(proxima-60,preparacao);
+  const duracao=fim-inicio;
+  if(pouso<decolagem || duracao<=0)
+    return {erro:'Os horários da interrupção não estão em sequência válida.'};
+  if(duracao<180 || duracao>360)
+    return {erro:'O período computável da interrupção deve ter entre 3 e 6 horas consecutivas.'};
+  return {pouso,inicio,fim,duracao,acrescimo:Math.floor(duracao/2)};
 }
 function calcularLimite(decolagem, tipo, limiteBase){
   const inicio=decolagem-60;
@@ -148,14 +191,28 @@ function executar(){
  const autorizada=$('autorizacao').checked;
  const continuo=tipo==='simples'?720:780;
  const maximo=tipo==='simples'?780:840;
+ const interrupcaoAtiva=$('interrupcaoAtiva').checked;
+ let interrupcao=null;
+ if(interrupcaoAtiva){
+   interrupcao=dadosInterrupcao(decolagemGlobal);
+   if(interrupcao.erro){$('erro').textContent=interrupcao.erro;$('erro').style.display='block';return;}
+ }
  const r1=calcularLimite(decolagemGlobal,tipo,continuo);
  let html=card('Jornada contínua',r1,false);
+ let rInterrupcao=null;
+ if(interrupcao){
+   const limiteComInterrupcao=Math.min(maximo,continuo+interrupcao.acrescimo);
+   rInterrupcao=calcularLimite(decolagemGlobal,tipo,limiteComInterrupcao);
+   html+=card('Jornada com interrupção',rInterrupcao,false);
+   html+=`<div class="warning">Interrupção computável: ${Math.floor(interrupcao.duracao/60)}h${String(interrupcao.duracao%60).padStart(2,'0')}min. Acréscimo de 50%: ${Math.floor(interrupcao.acrescimo/60)}h${String(interrupcao.acrescimo%60).padStart(2,'0')}min. Limite aplicado: ${Math.floor(limiteComInterrupcao/60)}h${String(limiteComInterrupcao%60).padStart(2,'0')}min, respeitada a jornada máxima de ${maximo/60}h.</div>`;
+ }
  if(autorizada){
    const r2=calcularLimite(decolagemGlobal,tipo,maximo);
    html+=card('Jornada máxima',r2,true);
-   resumo=`Calculadora de Fadiga — ${tipo}. Decolagem ${valor}. Jornada contínua: pouso até ${formatar(r1.pouso)}. Jornada máxima autorizada: pouso até ${formatar(r2.pouso)}. Próxima decolagem após jornada máxima: ${formatar(r2.proxima)}.`;
+   resumo=`Calculadora de Fadiga — ${tipo}. Decolagem ${valor}. Jornada contínua: pouso até ${formatar(r1.pouso)}.${rInterrupcao?` Jornada com interrupção: pouso até ${formatar(rInterrupcao.pouso)}.`:''} Jornada máxima autorizada: pouso até ${formatar(r2.pouso)}.`;
  } else {
-   resumo=`Calculadora de Fadiga — ${tipo}. Decolagem ${valor}. Jornada contínua: pouso até ${formatar(r1.pouso)}. Término da jornada: ${formatar(r1.fim)}. Próxima decolagem: ${formatar(r1.proxima)}. Jornada máxima não considerada: sem autorização GC-2.`;
+   const rFinal=rInterrupcao||r1;
+   resumo=`Calculadora de Fadiga — ${tipo}. Decolagem ${valor}. Jornada contínua: pouso até ${formatar(r1.pouso)}.${rInterrupcao?` Jornada com interrupção: pouso até ${formatar(rInterrupcao.pouso)}.`:''} Término da jornada: ${formatar(rFinal.fim)}. Próxima decolagem: ${formatar(rFinal.proxima)}. Jornada máxima não considerada: sem autorização GC-2.`;
  }
  $('cards').innerHTML=html;
  $('observacao').textContent=autorizada
@@ -164,6 +221,9 @@ function executar(){
  $('resultados').style.display='block';
  $('resultados').scrollIntoView({behavior:'smooth',block:'start'});
 }
+$('interrupcaoAtiva').addEventListener('change',()=>{
+ $('camposInterrupcao').style.display=$('interrupcaoAtiva').checked?'block':'none';
+});
 $('calcular').addEventListener('click',executar);
 $('compartilhar').addEventListener('click',async()=>{
  if(navigator.share){try{await navigator.share({title:'Calculadora de Fadiga de Voo',text:resumo});}catch(e){}}
